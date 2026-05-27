@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "skills": {
+    "kami": {
+      "source": "tw93/kami",
+      "sourceType": "github",
+      "skillPath": "SKILL.md",
+      "computedHash": "bc3000323e384e62f4118be6085ae03c5a7c3664156345324da8702406a5fb9c"
+    }
+  }
+}

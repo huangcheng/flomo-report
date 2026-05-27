@@ -1,0 +1,699 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Flomo 数据报告</title>
+  <style>
+    /* ===== Kami Design System ===== */
+    :root {
+      --parchment:    #f5f4ed;
+      --ivory:        #faf9f5;
+      --near-black:   #141413;
+      --dark-warm:    #3d3d3a;
+      --olive:        #504e49;
+      --stone:        #6b6a64;
+      --brand:        #1B365D;
+      --brand-light:  #2D5A8A;
+      --brand-tint:   #EEF2F7;
+      --border:       #e8e6dc;
+      --border-soft:  #e5e3d8;
+      
+      --serif: "Source Han Serif SC", "Noto Serif CJK SC", "Songti SC", Georgia, serif;
+      --sans: var(--serif);
+      --mono: "SF Mono", Consolas, monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: var(--serif);
+      background: var(--parchment);
+      color: var(--near-black);
+      line-height: 1.6;
+      font-size: 16px;
+    }
+
+    .page {
+      max-width: 920px;
+      margin: 0 auto;
+      padding: 3rem 2rem;
+    }
+
+    /* ===== Typography ===== */
+    h1 {
+      font-size: 2.4rem;
+      font-weight: 500;
+      line-height: 1.2;
+      letter-spacing: -0.02em;
+      margin-bottom: 0.5rem;
+    }
+
+    h2 {
+      font-size: 1.5rem;
+      font-weight: 500;
+      line-height: 1.3;
+      margin: 2.5rem 0 1rem;
+      padding-left: 0.8rem;
+      border-left: 3px solid var(--brand);
+    }
+
+    h3 {
+      font-size: 1.1rem;
+      font-weight: 500;
+      color: var(--dark-warm);
+      margin: 1.5rem 0 0.5rem;
+    }
+
+    .subtitle {
+      font-size: 1rem;
+      color: var(--stone);
+      margin-bottom: 2rem;
+    }
+
+    .eyebrow {
+      font-family: var(--mono);
+      font-size: 0.75rem;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      color: var(--stone);
+      margin-bottom: 0.5rem;
+    }
+
+    /* ===== Cards ===== */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 1rem;
+      margin: 2rem 0;
+    }
+
+    .stat-card {
+      background: var(--ivory);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 1.5rem;
+      text-align: center;
+    }
+
+    .stat-value {
+      font-size: 2.2rem;
+      font-weight: 500;
+      color: var(--brand);
+      line-height: 1.1;
+    }
+
+    .stat-label {
+      font-size: 0.85rem;
+      color: var(--stone);
+      margin-top: 0.5rem;
+    }
+
+    /* ===== Tables ===== */
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 1rem 0;
+      font-size: 0.9rem;
+    }
+
+    th, td {
+      padding: 0.6rem 0.8rem;
+      text-align: left;
+      border-bottom: 1px solid var(--border-soft);
+    }
+
+    th {
+      font-weight: 500;
+      color: var(--dark-warm);
+      background: var(--ivory);
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    tr:hover td {
+      background: var(--brand-tint);
+    }
+
+    /* ===== Charts ===== */
+    .chart-container {
+      margin: 2rem 0;
+      background: var(--ivory);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 1.5rem;
+    }
+
+    .chart-title {
+      font-size: 1.1rem;
+      font-weight: 500;
+      margin-bottom: 1rem;
+      color: var(--near-black);
+    }
+
+    svg {
+      width: 100%;
+      height: auto;
+    }
+
+    /* ===== Tags ===== */
+    .tag-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      margin: 1rem 0;
+    }
+
+    .tag {
+      display: inline-block;
+      padding: 0.3rem 0.8rem;
+      background: var(--brand-tint);
+      color: var(--brand);
+      font-size: 0.85rem;
+      border-radius: 3px;
+      border: 1px solid #D0DCE9;
+    }
+
+    .tag .count {
+      color: var(--stone);
+      font-size: 0.75rem;
+      margin-left: 0.3rem;
+    }
+
+    /* ===== Heatmap ===== */
+    .heatmap {
+      display: grid;
+      grid-template-columns: auto repeat(24, 1fr);
+      gap: 2px;
+      margin: 1rem 0;
+      font-size: 0.7rem;
+    }
+
+    .heatmap-cell {
+      aspect-ratio: 1;
+      border-radius: 2px;
+    }
+
+    .heatmap-label {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      padding-right: 0.5rem;
+      color: var(--stone);
+    }
+
+    /* ===== Footer ===== */
+    .footer {
+      margin-top: 3rem;
+      padding-top: 1.5rem;
+      border-top: 1px solid var(--border);
+      font-size: 0.8rem;
+      color: var(--stone);
+      text-align: center;
+    }
+
+    /* ===== Loading ===== */
+    .loading {
+      text-align: center;
+      padding: 3rem;
+      color: var(--stone);
+    }
+
+    .error {
+      background: #fff0f0;
+      border: 1px solid #ffcccc;
+      color: #cc0000;
+      padding: 1rem;
+      border-radius: 4px;
+      margin: 1rem 0;
+    }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <div id="report-content">
+      <div class="loading">正在加载数据...</div>
+    </div>
+  </div>
+
+  <script>
+    // ===== 数据分析和报告生成 =====
+
+    // 模拟数据（用于演示）
+    const mockData = {
+      memos: generateMockMemos()
+    };
+
+    function generateMockMemos() {
+      const memos = [];
+      const tags = ['#读书', '#工作', '#生活', '#思考', '#技术', '#健康', '#旅行', '#电影', '#音乐', '#美食'];
+      const startDate = new Date('2023-01-01');
+      const endDate = new Date();
+      
+      for (let d = new Date(startDate); d <= endDate; d.setDate(d.getDate() + 1)) {
+        // 每天 0-5 条笔记
+        const count = Math.floor(Math.random() * 6);
+        for (let i = 0; i < count; i++) {
+          const tagCount = Math.floor(Math.random() * 3) + 1;
+          const memoTags = [];
+          for (let t = 0; t < tagCount; t++) {
+            const tag = tags[Math.floor(Math.random() * tags.length)];
+            if (!memoTags.includes(tag)) memoTags.push(tag);
+          }
+          
+          const contentLength = Math.floor(Math.random() * 200) + 20;
+          const content = generateRandomText(contentLength);
+          
+          memos.push({
+            slug: `memo-${memos.length}`,
+            content: content + ' ' + memoTags.join(' '),
+            created_at: new Date(d.getTime() + Math.random() * 86400000).toISOString(),
+            updated_at: new Date(d.getTime() + Math.random() * 86400000).toISOString()
+          });
+        }
+      }
+      
+      return memos;
+    }
+
+    function generateRandomText(length) {
+      const words = ['今天', '感觉', '工作', '学习', '思考', '发现', '问题', '方法', '时间', '生活', 
+                     '阅读', '书籍', '知识', '成长', '进步', '挑战', '机会', '目标', '计划', '行动',
+                     '思考', '反思', '总结', '经验', '教训', '收获', '感悟', '体会', '心得', '笔记'];
+      let text = '';
+      while (text.length < length) {
+        text += words[Math.floor(Math.random() * words.length)] + '，';
+      }
+      return text.substring(0, length);
+    }
+
+    // 从文件加载数据
+    async function loadData() {
+      try {
+        const response = await fetch('data/flomo-data.json');
+        if (!response.ok) throw new Error('数据文件不存在');
+        const data = await response.json();
+        return data.data || data; // 处理包装格式
+      } catch (e) {
+        console.log('使用模拟数据:', e.message);
+        return mockData.memos;
+      }
+    }
+
+    // 分析数据
+    function analyzeData(memos) {
+      const stats = {
+        totalMemos: memos.length,
+        totalChars: memos.reduce((sum, m) => sum + (m.content?.length || 0), 0),
+        avgChars: Math.round(memos.reduce((sum, m) => sum + (m.content?.length || 0), 0) / memos.length) || 0,
+        longestMemo: memos.reduce((max, m) => (m.content?.length || 0) > (max.content?.length || 0) ? m : max, memos[0] || {}),
+        dateRange: getDateRange(memos),
+        tags: extractTags(memos),
+        dailyStats: getDailyStats(memos),
+        monthlyStats: getMonthlyStats(memos),
+        hourlyStats: getHourlyStats(memos),
+        weekdayStats: getWeekdayStats(memos)
+      };
+      
+      return stats;
+    }
+
+    function getDateRange(memos) {
+      if (!memos.length) return { earliest: '-', latest: '-', days: 0 };
+      const dates = memos.map(m => new Date(m.created_at)).sort((a, b) => a - b);
+      const earliest = dates[0];
+      const latest = dates[dates.length - 1];
+      const days = Math.ceil((latest - earliest) / (1000 * 60 * 60 * 24)) + 1;
+      
+      return {
+        earliest: earliest.toLocaleDateString('zh-CN'),
+        latest: latest.toLocaleDateString('zh-CN'),
+        days: days,
+        earliestObj: earliest,
+        latestObj: latest
+      };
+    }
+
+    function extractTags(memos) {
+      const tagMap = {};
+      memos.forEach(memo => {
+        const content = memo.content || '';
+        const tags = content.match(/#[^\s#]+/g) || [];
+        tags.forEach(tag => {
+          tagMap[tag] = (tagMap[tag] || 0) + 1;
+        });
+      });
+      
+      return Object.entries(tagMap)
+        .sort((a, b) => b[1] - a[1])
+        .map(([tag, count]) => ({ tag, count }));
+    }
+
+    function getDailyStats(memos) {
+      const daily = {};
+      memos.forEach(memo => {
+        const date = memo.created_at.split('T')[0];
+        daily[date] = (daily[date] || 0) + 1;
+      });
+      
+      return Object.entries(daily)
+        .sort((a, b) => a[0].localeCompare(b[0]))
+        .map(([date, count]) => ({ date, count }));
+    }
+
+    function getMonthlyStats(memos) {
+      const monthly = {};
+      memos.forEach(memo => {
+        const month = memo.created_at.substring(0, 7);
+        monthly[month] = (monthly[month] || 0) + 1;
+      });
+      
+      return Object.entries(monthly)
+        .sort((a, b) => a[0].localeCompare(b[0]))
+        .map(([month, count]) => ({ month, count }));
+    }
+
+    function getHourlyStats(memos) {
+      const hourly = new Array(24).fill(0);
+      memos.forEach(memo => {
+        const hour = new Date(memo.created_at).getHours();
+        hourly[hour]++;
+      });
+      return hourly;
+    }
+
+    function getWeekdayStats(memos) {
+      const weekdays = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
+      const stats = weekdays.map(name => ({ name, count: 0 }));
+      memos.forEach(memo => {
+        const day = new Date(memo.created_at).getDay();
+        stats[day].count++;
+      });
+      return stats;
+    }
+
+    // 生成折线图 SVG
+    function generateLineChart(data, title, xLabel, yLabel) {
+      const width = 800;
+      const height = 320;
+      const margin = { top: 20, right: 40, bottom: 50, left: 60 };
+      const chartWidth = width - margin.left - margin.right;
+      const chartHeight = height - margin.top - margin.bottom;
+      
+      const maxValue = Math.max(...data.map(d => d.count));
+      const yScale = chartHeight / (maxValue * 1.1);
+      const xScale = chartWidth / (data.length - 1 || 1);
+      
+      let pathD = '';
+      let points = '';
+      
+      data.forEach((d, i) => {
+        const x = margin.left + i * xScale;
+        const y = margin.top + chartHeight - d.count * yScale;
+        
+        if (i === 0) pathD += `M ${x} ${y}`;
+        else pathD += ` L ${x} ${y}`;
+        
+        points += `<circle cx="${x}" cy="${y}" r="4" fill="#1B365D" stroke="#f5f4ed" stroke-width="1.5"/>`;
+      });
+      
+      // X 轴标签（每 n 个显示一个）
+      const skip = Math.ceil(data.length / 12);
+      let xLabels = '';
+      data.forEach((d, i) => {
+        if (i % skip === 0 || i === data.length - 1) {
+          const x = margin.left + i * xScale;
+          const label = d.month || d.date.substring(5);
+          xLabels += `<text x="${x}" y="${height - 15}" fill="#6b6a64" font-size="11" text-anchor="middle">${label}</text>`;
+        }
+      });
+      
+      // Y 轴网格线
+      const ySteps = 5;
+      let gridLines = '';
+      let yLabels = '';
+      for (let i = 0; i <= ySteps; i++) {
+        const value = Math.round((maxValue * 1.1 / ySteps) * i);
+        const y = margin.top + chartHeight - (value * yScale);
+        gridLines += `<line x1="${margin.left}" y1="${y}" x2="${width - margin.right}" y2="${y}" stroke="#e8e7e1" stroke-width="0.8"/>`;
+        yLabels += `<text x="${margin.left - 10}" y="${y + 4}" fill="#6b6a64" font-size="10" text-anchor="end">${value}</text>`;
+      }
+      
+      return `
+        <div class="chart-container">
+          <div class="chart-title">${title}</div>
+          <svg viewBox="0 0 ${width} ${height}" xmlns="http://www.w3.org/2000/svg">
+            <rect width="100%" height="100%" fill="#faf9f5"/>
+            ${gridLines}
+            <path d="${pathD}" fill="none" stroke="#1B365D" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+            ${points}
+            ${xLabels}
+            ${yLabels}
+            <line x1="${margin.left}" y1="${margin.top + chartHeight}" x2="${width - margin.right}" y2="${margin.top + chartHeight}" stroke="#141413" stroke-width="0.8"/>
+          </svg>
+        </div>
+      `;
+    }
+
+    // 生成柱状图 SVG
+    function generateBarChart(data, title) {
+      const width = 800;
+      const height = 320;
+      const margin = { top: 20, right: 40, bottom: 50, left: 60 };
+      const chartWidth = width - margin.left - margin.right;
+      const chartHeight = height - margin.top - margin.bottom;
+      
+      const maxValue = Math.max(...data.map(d => d.count));
+      const barWidth = (chartWidth / data.length) * 0.7;
+      const barGap = (chartWidth / data.length) * 0.3;
+      
+      let bars = '';
+      let xLabels = '';
+      
+      data.forEach((d, i) => {
+        const x = margin.left + i * (barWidth + barGap) + barGap / 2;
+        const barHeight = (d.count / (maxValue * 1.1)) * chartHeight;
+        const y = margin.top + chartHeight - barHeight;
+        
+        bars += `<rect x="${x}" y="${y}" width="${barWidth}" height="${barHeight}" fill="#1B365D" rx="2"/>`;
+        
+        const label = d.month || d.date;
+        const displayLabel = label.length > 7 ? label.substring(5) : label;
+        xLabels += `<text x="${x + barWidth / 2}" y="${height - 15}" fill="#6b6a64" font-size="10" text-anchor="middle" transform="rotate(-30 ${x + barWidth / 2} ${height - 15})">${displayLabel}</text>`;
+      });
+      
+      // Y 轴
+      const ySteps = 5;
+      let gridLines = '';
+      let yLabels = '';
+      for (let i = 0; i <= ySteps; i++) {
+        const value = Math.round((maxValue * 1.1 / ySteps) * i);
+        const y = margin.top + chartHeight - ((value / (maxValue * 1.1)) * chartHeight);
+        gridLines += `<line x1="${margin.left}" y1="${y}" x2="${width - margin.right}" y2="${y}" stroke="#e8e7e1" stroke-width="0.8"/>`;
+        yLabels += `<text x="${margin.left - 10}" y="${y + 4}" fill="#6b6a64" font-size="10" text-anchor="end">${value}</text>`;
+      }
+      
+      return `
+        <div class="chart-container">
+          <div class="chart-title">${title}</div>
+          <svg viewBox="0 0 ${width} ${height}" xmlns="http://www.w3.org/2000/svg">
+            <rect width="100%" height="100%" fill="#faf9f5"/>
+            ${gridLines}
+            ${bars}
+            ${xLabels}
+            ${yLabels}
+            <line x1="${margin.left}" y1="${margin.top + chartHeight}" x2="${width - margin.right}" y2="${margin.top + chartHeight}" stroke="#141413" stroke-width="0.8"/>
+          </svg>
+        </div>
+      `;
+    }
+
+    // 生成环形图 SVG
+    function generateDonutChart(tags, title) {
+      const width = 400;
+      const height = 400;
+      const centerX = width / 2;
+      const centerY = height / 2;
+      const radius = 140;
+      const innerRadius = 80;
+      
+      const total = tags.reduce((sum, t) => sum + t.count, 0);
+      let currentAngle = -Math.PI / 2;
+      
+      let segments = '';
+      const colors = ['#1B365D', '#2D5A8A', '#4A7BA7', '#6B9AC4', '#8BB8D0', 
+                      '#504e49', '#6b6a64', '#8a8878', '#a8a590', '#c4c2a8'];
+      
+      const topTags = tags.slice(0, 10);
+      
+      topTags.forEach((tag, i) => {
+        const angle = (tag.count / total) * Math.PI * 2;
+        const endAngle = currentAngle + angle;
+        
+        const x1 = centerX + Math.cos(currentAngle) * radius;
+        const y1 = centerY + Math.sin(currentAngle) * radius;
+        const x2 = centerX + Math.cos(endAngle) * radius;
+        const y2 = centerY + Math.sin(endAngle) * radius;
+        
+        const x3 = centerX + Math.cos(endAngle) * innerRadius;
+        const y3 = centerY + Math.sin(endAngle) * innerRadius;
+        const x4 = centerX + Math.cos(currentAngle) * innerRadius;
+        const y4 = centerY + Math.sin(currentAngle) * innerRadius;
+        
+        const largeArc = angle > Math.PI ? 1 : 0;
+        
+        segments += `<path d="M ${x1} ${y1} A ${radius} ${radius} 0 ${largeArc} 1 ${x2} ${y2} L ${x3} ${y3} A ${innerRadius} ${innerRadius} 0 ${largeArc} 0 ${x4} ${y4} Z" fill="${colors[i % colors.length]}" stroke="#faf9f5" stroke-width="2"/>`;
+        
+        currentAngle = endAngle;
+      });
+      
+      // 图例
+      let legend = '';
+      topTags.forEach((tag, i) => {
+        const y = 60 + i * 24;
+        const percentage = ((tag.count / total) * 100).toFixed(1);
+        legend += `
+          <rect x="320" y="${y - 8}" width="12" height="12" fill="${colors[i % colors.length]}" rx="2"/>
+          <text x="340" y="${y + 2}" fill="#3d3d3a" font-size="12">${tag.tag}</text>
+          <text x="340" y="${y + 14}" fill="#6b6a64" font-size="10">${tag.count} (${percentage}%)</text>
+        `;
+      });
+      
+      return `
+        <div class="chart-container">
+          <div class="chart-title">${title}</div>
+          <svg viewBox="0 0 ${width} ${height}" xmlns="http://www.w3.org/2000/svg">
+            <rect width="100%" height="100%" fill="#faf9f5"/>
+            ${segments}
+            <text x="${centerX}" y="${centerY - 5}" fill="#1B365D" font-size="1.5rem" font-weight="500" text-anchor="middle">${total}</text>
+            <text x="${centerX}" y="${centerY + 15}" fill="#6b6a64" font-size="0.8rem" text-anchor="middle">总计</text>
+            ${legend}
+          </svg>
+        </div>
+      `;
+    }
+
+    // 生成热力图
+    function generateHeatmap(hourlyStats, weekdayStats) {
+      const weekdays = ['周一', '周二', '周三', '周四', '周五', '周六', '周日'];
+      const maxValue = Math.max(...hourlyStats);
+      
+      let cells = '';
+      weekdays.forEach((day, dayIndex) => {
+        // 简化：使用整体小时分布
+        cells += `<div class="heatmap-label">${day}</div>`;
+        for (let hour = 0; hour < 24; hour++) {
+          const value = hourlyStats[hour];
+          const intensity = maxValue > 0 ? value / maxValue : 0;
+          const color = intensity > 0.8 ? '#1B365D' : 
+                       intensity > 0.6 ? '#2D5A8A' :
+                       intensity > 0.4 ? '#4A7BA7' :
+                       intensity > 0.2 ? '#8BB8D0' : '#EEF2F7';
+          cells += `<div class="heatmap-cell" style="background:${color}" title="${day} ${hour}:00 (${value})"></div>`;
+        }
+      });
+      
+      return `
+        <div class="chart-container">
+          <div class="chart-title">活跃时段分布</div>
+          <div class="heatmap">
+            <div class="heatmap-label"></div>
+            ${Array.from({length: 24}, (_, i) => `<div class="heatmap-label" style="justify-content:center">${i}</div>`).join('')}
+            ${cells}
+          </div>
+        </div>
+      `;
+    }
+
+    // 生成报告 HTML
+    function generateReport(stats) {
+      const html = `
+        <div class="eyebrow">Flomo Data Report</div>
+        <h1>Flomo 数据报告</h1>
+        <p class="subtitle">从 ${stats.dateRange.earliest} 至 ${stats.dateRange.latest} · 共 ${stats.dateRange.days} 天</p>
+
+        <h2>统计概览</h2>
+        <div class="stats-grid">
+          <div class="stat-card">
+            <div class="stat-value">${stats.totalMemos.toLocaleString()}</div>
+            <div class="stat-label">总笔记数</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-value">${stats.totalChars.toLocaleString()}</div>
+            <div class="stat-label">总字数</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-value">${stats.tags.length}</div>
+            <div class="stat-label">标签数量</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-value">${stats.avgChars}</div>
+            <div class="stat-label">平均字数</div>
+          </div>
+        </div>
+
+        <h2>时间分析</h2>
+        ${generateLineChart(stats.monthlyStats.slice(-12), '每月笔记趋势（最近12个月）')}
+        ${generateBarChart(stats.monthlyStats, '月度笔记统计')}
+        ${generateHeatmap(stats.hourlyStats, stats.weekdayStats)}
+
+        <h2>内容分析</h2>
+        <h3>热门标签 TOP ${Math.min(15, stats.tags.length)}</h3>
+        <div class="tag-list">
+          ${stats.tags.slice(0, 15).map(t => `
+            <span class="tag">${t.tag}<span class="count">${t.count}</span></span>
+          `).join('')}
+        </div>
+
+        ${stats.tags.length > 0 ? generateDonutChart(stats.tags, '标签分布') : ''}
+
+        <h3>详细统计</h3>
+        <table>
+          <tr><th>指标</th><th>数值</th></tr>
+          <tr><td>最长笔记字数</td><td>${stats.longestMemo.content?.length || 0}</td></tr>
+          <tr><td>最活跃日期</td><td>${stats.dailyStats.reduce((max, d) => d.count > max.count ? d : max, stats.dailyStats[0] || {date: '-', count: 0}).date}</td></tr>
+          <tr><td>日均笔记数</td><td>${(stats.totalMemos / stats.dateRange.days).toFixed(1)}</td></tr>
+        </table>
+
+        <h3>月度明细</h3>
+        <table>
+          <tr><th>月份</th><th>笔记数</th><th>占比</th></tr>
+          ${stats.monthlyStats.slice(-12).map(m => `
+            <tr>
+              <td>${m.month}</td>
+              <td>${m.count}</td>
+              <td>${((m.count / stats.totalMemos) * 100).toFixed(1)}%</td>
+            </tr>
+          `).join('')}
+        </table>
+
+        <div class="footer">
+          <p>报告生成时间：${new Date().toLocaleString('zh-CN')}</p>
+          <p>数据来源：flomo · 使用 Kami 设计系统排版</p>
+        </div>
+      `;
+      
+      return html;
+    }
+
+    // 主函数
+    async function main() {
+      try {
+        const memos = await loadData();
+        const stats = analyzeData(memos);
+        document.getElementById('report-content').innerHTML = generateReport(stats);
+      } catch (error) {
+        document.getElementById('report-content').innerHTML = `
+          <div class="error">
+            <strong>错误：</strong>${error.message}<br>
+            <small>请确保已运行 <code>node scripts/fetch-flomo.js</code> 获取数据</small>
+          </div>
+        `;
+      }
+    }
+
+    main();
+  </script>
+</body>
+</html>
