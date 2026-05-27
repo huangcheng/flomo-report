@@ -34,26 +34,23 @@ if (!fs.existsSync(DATA_DIR)) {
 /**
  * 调用 flomo MCP API
  */
-async function callFlomoMCP() {
-  console.log('📝 正在连接 flomo MCP...');
-
+async function callFlomoMCP(method, args = {}, id = 1) {
   try {
-    // MCP Streamable HTTP 调用
     const response = await fetch(MCP_URL, {
       method: 'POST',
       headers: {
         'Authorization': `Bearer ${FLOMO_TOKEN}`,
         'Content-Type': 'application/json',
-        'Accept': 'application/json'
+        'Accept': 'application/json, text/event-stream'
       },
       body: JSON.stringify({
         jsonrpc: '2.0',
         method: 'tools/call',
         params: {
-          name: 'get_memos',
-          arguments: {}
+          name: method,
+          arguments: args
         },
-        id: 1
+        id: id
       })
     });
 
@@ -61,7 +58,22 @@ async function callFlomoMCP() {
       throw new Error(`HTTP ${response.status}: ${response.statusText}`);
     }
 
-    const data = await response.json();
+    // Handle SSE response
+    const text = await response.text();
+    const lines = text.split('\n');
+    let dataLine = '';
+    for (const line of lines) {
+      if (line.startsWith('data: ')) {
+        dataLine = line.slice(6);
+        break;
+      }
+    }
+    
+    if (!dataLine) {
+      throw new Error('No data in response');
+    }
+
+    const data = JSON.parse(dataLine);
     
     if (data.error) {
       throw new Error(`MCP Error: ${data.error.message || JSON.stringify(data.error)}`);
@@ -72,6 +84,68 @@ async function callFlomoMCP() {
     console.error('❌ 调用 flomo API 失败:', error.message);
     throw error;
   }
+}
+
+/**
+ * 获取所有笔记（分页）
+ * flomo API 限制每次最多返回 50 条，使用 end_date 参数分页获取更早的数据
+ */
+async function getAllMemos() {
+  console.log('📝 正在获取所有笔记...');
+  
+  let allMemos = [];
+  let hasMore = true;
+  let page = 1;
+  let lastEndDate = null;
+  const maxPages = 50; // 最多获取 50 页（2500 条）
+  
+  while (hasMore && page <= maxPages) {
+    const args = { limit: 1000 };
+    if (lastEndDate) {
+      // 使用上一页最早日期前一天作为 end_date
+      const date = new Date(lastEndDate);
+      date.setDate(date.getDate() - 1);
+      args.end_date = date.toISOString().split('T')[0];
+      console.log(`📄 获取第 ${page} 页... (end_date: ${args.end_date})`);
+    } else {
+      console.log(`📄 获取第 ${page} 页...`);
+    }
+    
+    const result = await callFlomoMCP('memo_search', args, page);
+    const memos = result?.structuredContent?.memos || [];
+    
+    if (memos.length === 0) {
+      hasMore = false;
+      break;
+    }
+    
+    allMemos = allMemos.concat(memos);
+    
+    // Get oldest date from this batch
+    const dates = memos.map(m => m.created_at).sort();
+    const oldestDate = dates[0];
+    console.log(`   本页 ${memos.length} 条，最早: ${oldestDate.split('T')[0]}`);
+    
+    // If we got fewer than 50, we might be at the end
+    // But also check if the oldest date is the same as last time (no progress)
+    if (memos.length < 50 || oldestDate === lastEndDate) {
+      hasMore = false;
+    }
+    
+    lastEndDate = oldestDate;
+    page++;
+  }
+  
+  // Remove duplicates by id
+  const seen = new Set();
+  const uniqueMemos = allMemos.filter(m => {
+    if (seen.has(m.id)) return false;
+    seen.add(m.id);
+    return true;
+  });
+  
+  console.log(`✅ 共获取 ${uniqueMemos.length} 条笔记（去重后）`);
+  return uniqueMemos;
 }
 
 /**
@@ -92,25 +166,26 @@ function saveData(data) {
  */
 async function main() {
   try {
-    const result = await callFlomoMCP();
+    const memos = await getAllMemos();
     
-    // 提取 memos 数据
-    let memos = [];
-    if (result && result.content) {
-      // MCP 返回的是 text content，需要解析
-      const textContent = result.content.find(c => c.type === 'text');
-      if (textContent) {
-        try {
-          memos = JSON.parse(textContent.text);
-        } catch (e) {
-          console.error('解析返回数据失败:', e.message);
-          console.log('原始数据:', textContent.text.substring(0, 500));
-          process.exit(1);
-        }
-      }
+    if (memos.length === 0) {
+      console.warn('⚠️ 未获取到任何笔记');
+      process.exit(1);
     }
 
     console.log(`📊 获取到 ${memos.length} 条笔记`);
+    
+    // Show date range
+    const dates = memos.map(m => m.created_at).sort();
+    console.log(`📅 时间范围: ${dates[0].split('T')[0]} 至 ${dates[dates.length-1].split('T')[0]}`);
+    
+    // Show source distribution
+    const fromCounts = {};
+    memos.forEach(m => {
+      const f = m.from || 'unknown';
+      fromCounts[f] = (fromCounts[f] || 0) + 1;
+    });
+    console.log('📊 来源分布:', Object.entries(fromCounts).map(([k, v]) => `${k}:${v}`).join(', '));
     
     saveData(memos);
     console.log('🎉 完成！运行 report.html 查看报告');
